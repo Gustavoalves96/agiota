@@ -3,6 +3,7 @@ import { z } from "zod"
 import { prisma } from "../lib/prisma"
 import { ErroNegocio, respostaErro } from "../lib/erros"
 import { arredonda, atualizaAtraso } from "../lib/juros"
+import { usuarioDoToken } from "../lib/log"
 
 const router = Router()
 
@@ -86,7 +87,8 @@ router.delete("/:id", async (req, res) => {
   /*
     #swagger.tags = ['Pagamentos']
     #swagger.summary = 'Exclui (estorna) um pagamento (transação)'
-    #swagger.description = 'Exclui o pagamento, devolve o valor ao saldo devedor do cliente e reabre o empréstimo (ABERTO, ou ATRASADO se já venceu).'
+    #swagger.description = 'Exclui o pagamento, devolve o valor ao saldo devedor do cliente e reabre o empréstimo (ABERTO, ou ATRASADO se já venceu).<br>
+      Estorno de pagamento em DINHEIRO é gravado no log; envie o token (Authorization: Bearer) para identificar o usuário.'
   */
   const id = Number(req.params.id)
   try {
@@ -100,6 +102,17 @@ router.delete("/:id", async (req, res) => {
         where: { id: pagamento.emprestimo.clienteId },
         data: { saldoDevedor: { increment: pagamento.valor } }
       })
+
+      // estorno de pagamento em dinheiro não deixa rastro bancário: ação suspeita
+      if (pagamento.forma === "DINHEIRO") {
+        await tx.log.create({
+          data: {
+            descricao: "Estorno de pagamento em dinheiro",
+            complemento: `Pagamento ${pagamento.id} de R$ ${pagamento.valor} do empréstimo ${pagamento.emprestimoId}`,
+            usuarioId: usuarioDoToken(req)
+          }
+        })
+      }
 
       const vencido = pagamento.emprestimo.vencimento < new Date()
       await tx.emprestimo.update({

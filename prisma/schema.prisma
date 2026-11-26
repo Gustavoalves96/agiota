@@ -68,8 +68,20 @@ model Usuario {
   codigoRecuperacao String?  @db.VarChar(4) // código enviado por e-mail para recuperar a senha
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  logs              Log[]
 
   @@map("usuarios")
+}
+
+model Log {
+  id          Int      @id @default(autoincrement())
+  descricao   String   @db.VarChar(60)
+  complemento String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  usuario     Usuario? @relation(fields: [usuarioId], references: [id])
+  usuarioId   Int? // opcional: as rotas não exigem token, então nem toda ação tem usuário identificado
+
+  @@map("logs")
 }
 
 enum StatusEmprestimo {

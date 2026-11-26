@@ -60,10 +60,23 @@ router.post("/", async (req, res) => {
       where: { email }
     })
 
-    if (usuario == null || !bcrypt.compareSync(senha, usuario.senha)) {
+    if (usuario == null) {
       res.status(400).json({ erro: mensaPadrao })
       return
     }
+
+    if (!bcrypt.compareSync(senha, usuario.senha)) {
+      // a senha digitada não vai para o log
+      await prisma.log.create({
+        data: { descricao: "Tentativa de login com senha inválida", complemento: `IP: ${req.ip}`, usuarioId: usuario.id }
+      })
+      res.status(400).json({ erro: mensaPadrao })
+      return
+    }
+
+    await prisma.log.create({
+      data: { descricao: "Login realizado", complemento: `IP: ${req.ip}`, usuarioId: usuario.id }
+    })
 
     const payload = { userLogadoId: usuario.id, userLogadoNome: usuario.nome }
     const secret = process.env.JWT_SECRET as string

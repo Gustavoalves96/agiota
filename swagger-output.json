@@ -326,7 +326,7 @@
           "Empréstimos"
         ],
         "summary": "Registra um empréstimo (transação)",
-        "description": "Registra um novo empréstimo para o cliente, numa única transação:<br>  1. Cria o empréstimo calculando <b>valorTotal = valor × 1,20</b> (juros fixos de 20%).<br>  2. Soma o valorTotal ao <b>saldoDevedor</b> do cliente.<br><br>  Após o vencimento, cada dia sem quitar acrescenta <b>1% do valor emprestado</b> (juros simples),  cobrado no próximo pagamento ou extrato. Ex.: R$ 1.000 → R$ 1.200 no vencimento; com 10 dias de atraso, R$ 1.300.<br><br>  O cobrador precisa estar ativo e o vencimento deve ser posterior à data do empréstimo.  O campo <i>data</i> é opcional (padrão: data atual).",
+        "description": "Registra um novo empréstimo para o cliente, numa única transação:<br>\r  1. Cria o empréstimo calculando <b>valorTotal = valor × 1,20</b> (juros fixos de 20%).<br>\r  2. Soma o valorTotal ao <b>saldoDevedor</b> do cliente.<br><br>\r  Após o vencimento, cada dia sem quitar acrescenta <b>1% do valor emprestado</b> (juros simples),\r  cobrado no próximo pagamento ou extrato. Ex.: R$ 1.000 → R$ 1.200 no vencimento; com 10 dias de atraso, R$ 1.300.<br><br>\r  O cobrador precisa estar ativo e o vencimento deve ser posterior à data do empréstimo.\r  O campo <i>data</i> é opcional (padrão: data atual).",
         "responses": {
           "201": {
             "description": "Empréstimo registrado e saldo devedor do cliente atualizado.",
@@ -567,12 +567,19 @@
           "Pagamentos"
         ],
         "summary": "Exclui (estorna) um pagamento (transação)",
-        "description": "Exclui o pagamento, devolve o valor ao saldo devedor do cliente e reabre o empréstimo (ABERTO, ou ATRASADO se já venceu).",
+        "description": "Exclui o pagamento, devolve o valor ao saldo devedor do cliente e reabre o empréstimo (ABERTO, ou ATRASADO se já venceu).<br>\r  Estorno de pagamento em DINHEIRO é gravado no log; envie o token (Authorization: Bearer) para identificar o usuário.",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -713,6 +720,53 @@
                 "$ref": "#/components/schemas/RedefinirSenha"
               }
             }
+          }
+        }
+      }
+    },
+    "/logs/": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "Lista os logs do sistema com o nome do usuário",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/logs/usuario/{usuarioId}": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "Pesquisa os logs de um usuário a partir do seu id",
+        "description": "",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "500": {
+            "description": "Internal Server Error"
           }
         }
       }
